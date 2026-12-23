@@ -22,9 +22,9 @@ let usage = """
       daemon               run in the foreground (what the LaunchAgent runs)
       --version            show the version
 
-    A Mac's Wi-Fi radio dozes between packets, so whatever arrives has to wait for it to check in,
-    even while the Mac is awake and busy. pester keeps it up by pinging the router. Run it on the Mac
-    you connect to, not the one you're typing on.
+    Over Wi-Fi, a MacBook makes a good client and a bad server: its radio dozes between packets, so
+    whatever is sent to it has to wait, even while it's awake and busy. pester keeps the radio up by
+    pinging the router. Run it on the Mac you connect to, not the one you're typing on.
 
     Settings are saved in $XDG_CONFIG_HOME/pester/config.json (~/.config/pester/config.json by
     default), which you can edit by hand.

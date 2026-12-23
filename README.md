@@ -1,25 +1,27 @@
 # pester
 
-Keeps a Mac's Wi-Fi radio awake, so SSH into it doesn't lag.
+A launchd job that regularly pings your router to keep your Mac's Wi-Fi radio awake.
 
 ## Why
 
-Between packets, a Mac's Wi-Fi radio dozes off, even while the Mac is wide awake, busy and plugged in.
-Your router has to hold on to whatever arrives until the radio next checks in, roughly every 100 ms.
-Type over SSH, and most keystrokes end up waiting.
+Over Wi-Fi, a MacBook makes a good client and a bad server.
 
-`pester` pings your router 10 times a second, so the radio never gets the chance. From one MacBook to
-another on the same Wi-Fi, 100 pings at typing speed:
+When a MacBook sends something, its Wi-Fi radio wakes up right away. When something is sent *to* it,
+the radio may well be dozing, and your router has to hold on to the packet until it next checks in,
+roughly every 100 ms. This happens even while the MacBook is wide awake, busy and plugged in.
 
-|            | Average | Worst  |
-| ---------- | ------- | ------ |
-| Without it | 37 ms   | 112 ms |
-| With it    | 7 ms    | 13 ms  |
+You'd rarely notice on the MacBook in front of you, since it's usually the one asking. But SSH into it
+from another machine, and most of your keystrokes sit at the router, waiting.
 
-That's about 500 bytes a second each way, none of which leaves your network. In the same test, pinging
-every 200 ms did nearly as well, and every 250 ms started to let slow ones through.
+So run `pester` on the MacBook you connect **to**. It pings your router 10 times a second, which never
+gives the radio a chance to doze off. From one MacBook to another, 100 pings at typing speed:
 
-Run it on the Mac you connect **to**. The one you're typing on wakes its own radio by sending.
+| On the receiving MacBook | Average | Worst  |
+| ------------------------ | ------- | ------ |
+| Without `pester`         | 37 ms   | 112 ms |
+| With `pester`            | 7 ms    | 13 ms  |
+
+That's about 500 bytes a second each way, none of which leaves your network.
 
 ## Install
 
@@ -44,6 +46,9 @@ pester install              # install and start the background agent
 pester uninstall            # stop and remove it
 pester --version
 ```
+
+The default interval of 100 ms has some room to spare. In the test above, 200 ms did nearly as well, and
+250 ms started to let slow ones through.
 
 It pauses by itself on battery, on a wired connection, and off Wi-Fi. It finds the router by itself
 too, and follows when you change networks.
