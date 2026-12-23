@@ -25,8 +25,18 @@ That's about 500 bytes a second each way, none of which leaves your network.
 
 ## Install
 
+[Homebrew](https://brew.sh) is recommended:
+
 ```bash
-make install    # builds, copies to ~/.local/bin, and starts the background agent
+brew install --cask lightningboltemoji/tap/pester
+```
+
+or manually from the [releases page](https://github.com/lightningboltemoji/pester/releases).
+
+Then start the background agent:
+
+```bash
+pester install
 ```
 
 If macOS asks whether pester can find devices on your local network, allow it: that's the router.
