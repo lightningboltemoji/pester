@@ -63,10 +63,13 @@ public struct Status: Encodable, Equatable, Sendable {
 /// What only the agent can know, left where the CLI can read it. Written when it changes.
 public struct AgentReport: Codable, Equatable, Sendable {
     public var pid: Int32
+    /// The settings in effect, which aren't the ones in config.json while that can't be read.
+    public var config: Config
     public var problem: String?
 
-    public init(pid: Int32, problem: String?) {
+    public init(pid: Int32, config: Config, problem: String?) {
         self.pid = pid
+        self.config = config
         self.problem = problem
     }
 

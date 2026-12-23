@@ -20,6 +20,7 @@ let usage = """
       install              install and start the background agent (LaunchAgent)
       uninstall            stop and remove it
       daemon               run in the foreground (what the LaunchAgent runs)
+      --version            show the version
 
     A Mac's Wi-Fi radio dozes between packets, so whatever arrives has to wait for it to check in,
     even while the Mac is awake and busy. pester keeps it up by pinging the router. Run it on the Mac
@@ -42,14 +43,22 @@ func describe(_ reason: Decision.Reason) -> String {
 }
 
 func currentStatus() -> Status {
+    let agentRunning = LaunchAgent.isRunning
+    let report = agentRunning ? AgentReport.load() : nil
     var config = Config()
     var configError: String?
-    do { config = try store.read() } catch { configError = "\(error)" }
+    do {
+        config = try store.read()
+    } catch {
+        // The agent carries on with the settings from before.
+        if let report { config = report.config }
+        configError = "\(error)"
+    }
     return Status(
         config: config,
         decision: Policy.decide(config, network: NetworkMonitor().current(), onACPower: Power.isOnAC),
-        agentRunning: LaunchAgent.isRunning,
-        problem: AgentReport.load()?.problem,
+        agentRunning: agentRunning,
+        problem: report?.problem,
         configError: configError
     )
 }
@@ -78,7 +87,7 @@ func setInterval(_ text: String) throws {
 func setBattery(_ text: String) throws {
     guard ["on", "off"].contains(text) else { throw CLIError("`set battery` takes on or off") }
     try store.update { $0.onBattery = text == "on" }
-    print(text == "on" ? "On battery, it now keeps pinging." : "On battery, it now pauses.")
+    print(text == "on" ? "Will keep pinging on battery." : "Will pause on battery.")
     noteIfNotRunning()
 }
 
@@ -123,7 +132,24 @@ func uninstall() {
     print("Stopped and removed. Your settings are still in \(store.url.path).")
 }
 
+/// From the Info.plist `make` links into the binary; a plain `swift build` has none.
+var version: String {
+    Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
+}
+
 let arguments = Array(CommandLine.arguments.dropFirst())
+
+/// What's wrong with arguments that don't make a command.
+func misuse(_ arguments: [String]) -> String {
+    let command = arguments[0]
+    switch command {
+    case "set": return "usage: pester set interval <time>, or pester set battery on|off"
+    case "test": return "usage: pester test <host>"
+    case "status", "watch", "start", "stop", "install", "uninstall", "daemon", "help":
+        return "pester: \(command) doesn't take \"\(arguments[1...].joined(separator: " "))\"; see `pester help`"
+    default: return "pester: unknown command \"\(command)\"; see `pester help`"
+    }
+}
 
 func fail(_ message: String, status: Int32) -> Never {
     FileHandle.standardError.write(Data((message + "\n").utf8))
@@ -142,12 +168,13 @@ do {
     case ["uninstall"]: uninstall()
     case ["daemon"]: MainActor.assumeIsolated { Daemon().run() }
     case ["help"], ["-h"], ["--help"]: print(usage)
+    case ["--version"], ["version"]: print("pester \(version)")
     default:
         switch (arguments.first, arguments.count) {
         case ("set", 3) where arguments[1] == "interval": try setInterval(arguments[2])
         case ("set", 3) where arguments[1] == "battery": try setBattery(arguments[2])
         case ("test", 2): try LatencyTest.run(host: arguments[1], count: 100)
-        default: fail(usage, status: 2)
+        default: fail(misuse(arguments), status: 2)
         }
     }
 } catch {

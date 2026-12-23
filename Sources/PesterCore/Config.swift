@@ -59,8 +59,8 @@ extension Config: Codable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         enabled = try container.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
         onBattery = try container.decodeIfPresent(Bool.self, forKey: .onBattery) ?? false
-        if let interval = try container.decodeIfPresent(Int.self, forKey: .intervalMS) {
-            intervalMS = try Config.checkInterval(Double(interval))
+        if let interval = try container.decodeIfPresent(Double.self, forKey: .intervalMS) {
+            intervalMS = try Config.checkInterval(interval.rounded())
         }
     }
 }
@@ -88,8 +88,9 @@ public enum ConfigError: Error, CustomStringConvertible {
         case DecodingError.dataCorrupted(let context):
             let underlying = (context.underlyingError as NSError?)?.userInfo[NSDebugDescriptionErrorKey] as? String
             return (underlying ?? context.debugDescription) + path(context)
-        case DecodingError.typeMismatch(_, let context), DecodingError.valueNotFound(_, let context):
-            return context.debugDescription + path(context)
+        case DecodingError.typeMismatch(let type, let context):
+            guard let setting = context.codingPath.last?.stringValue else { return "it has to be a JSON object" }
+            return "\"\(setting)\" has to be \(type == Bool.self ? "true or false" : "a number")"
         default:
             return error.localizedDescription
         }

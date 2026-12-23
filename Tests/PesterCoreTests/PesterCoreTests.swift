@@ -64,6 +64,21 @@ private let onWiFi = Network(primary: .wifi, wifi: link)
         #expect(throws: (any Error).self) { try decode(#"{"enabled": "yes"}"#) }
     }
 
+    @Test(arguments: [
+        (#"{"interval-ms": "fast"}"#, #""interval-ms" has to be a number"#),
+        (#"{"on-battery": 1}"#, #""on-battery" has to be true or false"#),
+        (#"{"interval_ms": 50}"#, #"unknown setting "interval_ms""#),
+        (#"{"interval-ms": 5}"#, "the interval has to be between 20 and 1000 ms"),
+        ("[]", "it has to be a JSON object"),
+    ])
+    func explainsWhatIsWrongWithTheFile(json: String, expected: String) throws {
+        let url = FileManager.default.temporaryDirectory.appending(component: "pester-\(UUID()).json")
+        try Data(json.utf8).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let error = #expect(throws: ConfigError.self) { try ConfigStore(url: url).read() }
+        #expect(error?.description == "\(url.path) can't be read (\(expected)); fix it or delete it")
+    }
+
     @Test func savesAndKeepsSymlinksAndNeverOverwritesABrokenFile() throws {
         let directory = FileManager.default.temporaryDirectory.appending(component: "pester-\(UUID())")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

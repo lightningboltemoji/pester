@@ -7,14 +7,21 @@ import PesterCore
 enum LatencyTest {
     static func run(host: String, count: Int) throws {
         let address = try resolve(host)
-        let pinger = try Pinger(address: address)
         let name = host == address ? host : "\(host) (\(address))"
+        let pinger: Pinger
+        do {
+            pinger = try Pinger(address: address)
+        } catch let error as SocketError {
+            throw CLIError("can't reach \(name): \(error.reason)")
+        }
         print("Pinging \(name) at typing speed: \(count) pings, about \(Int((Double(count) * 0.325).rounded())) s...")
         fflush(stdout)
 
         var times: [Double] = []
+        var sendError: SocketError?
         for _ in 0..<count {
-            try pinger.send()
+            // One that can't be sent is as lost as one that's never answered.
+            do { try pinger.send() } catch let error as SocketError { sendError = error }
             // Uneven gaps, so pings can't fall into step with the radio's own cycle.
             times += pinger.receive(forMilliseconds: .random(in: 250...400))
         }
@@ -22,7 +29,9 @@ enum LatencyTest {
         if times.count < count { times += pinger.receive(forMilliseconds: 1000) }
         let result = Latency(times: times, sent: count)
 
-        guard !result.times.isEmpty else { throw CLIError("\(name) didn't answer") }
+        guard !result.times.isEmpty else { 
+            throw CLIError("\(name) didn't answer" + (sendError.map { " (\($0.reason))" } ?? ""))
+        }
         func ms(_ value: Double) -> String { "\(Int(value.rounded())) ms" }
         print("""
 
@@ -50,6 +59,7 @@ enum LatencyTest {
         var list: UnsafeMutablePointer<addrinfo>?
         let status = getaddrinfo(host, nil, &hints, &list)
         defer { if let list { freeaddrinfo(list) } }
+        guard status != EAI_NONAME else { throw CLIError("can't find \(host) on the network") }
         guard status == 0, let info = list?.pointee else {
             throw CLIError("can't find \(host): \(String(cString: gai_strerror(status)))")
         }

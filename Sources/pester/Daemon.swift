@@ -120,12 +120,10 @@ final class Daemon {
                 problem = "\(link.router) isn't answering pings"
             }
         }
-        let report = AgentReport(pid: getpid(), problem: problem)
+        let report = AgentReport(pid: getpid(), config: config, problem: problem)
         guard report != self.report else { return }
-        if let problem {
-            log(problem)
-        } else if self.report?.problem != nil {
-            log("pings are getting through again")
+        if problem != self.report?.problem {
+            log(problem ?? "pings are getting through again")
         }
         self.report = report
         // One run by hand has its output to read, and would hide what the real agent says.

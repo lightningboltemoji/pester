@@ -11,12 +11,13 @@ Type over SSH, and most keystrokes end up waiting.
 `pester` pings your router 10 times a second, so the radio never gets the chance. From one MacBook to
 another on the same Wi-Fi, 100 pings at typing speed:
 
-|                 | Average | Worst  |
-| --------------- | ------- | ------ |
-| Radio dozing    | 56 ms   | 212 ms |
-| Radio kept awake | 11 ms  | 17 ms  |
+|            | Average | Worst  |
+| ---------- | ------- | ------ |
+| Without it | 37 ms   | 112 ms |
+| With it    | 7 ms    | 13 ms  |
 
-(Measured with plain `ping` keeping the radio awake, which is what this was built from.)
+That's about 500 bytes a second each way, none of which leaves your network. In the same test, pinging
+every 200 ms did nearly as well, and every 250 ms started to let slow ones through.
 
 Run it on the Mac you connect **to**. The one you're typing on wakes its own radio by sending.
 
@@ -41,6 +42,7 @@ pester status --json        # the status as JSON
 pester watch                # that JSON as a line, then another whenever it changes
 pester install              # install and start the background agent
 pester uninstall            # stop and remove it
+pester --version
 ```
 
 It pauses by itself on battery, on a wired connection, and off Wi-Fi. It finds the router by itself

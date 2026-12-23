@@ -12,8 +12,19 @@ BINDIR     := $(PREFIX)/bin
 build:
 	swift build
 
+# The Info.plist is linked into the binary, for `pester --version` and for what macOS says when it
+# asks about the local network. The version is in its file name so that a new one relinks.
+INFO_PLIST = .build/Info-$(VERSION).plist
+LINK_PLIST = $(foreach flag,-sectcreate __TEXT __info_plist $(INFO_PLIST),-Xlinker $(flag))
+
 release:
-	swift build -c release
+	@mkdir -p .build
+	@plutil -create xml1 $(INFO_PLIST)
+	@plutil -insert CFBundleIdentifier -string $(IDENTIFIER) $(INFO_PLIST)
+	@plutil -insert CFBundleName -string $(APP_NAME) $(INFO_PLIST)
+	@plutil -insert CFBundleShortVersionString -string "$(VERSION)" $(INFO_PLIST)
+	@plutil -insert NSLocalNetworkUsageDescription -string "pester pings your router to keep Wi-Fi from dozing off." $(INFO_PLIST)
+	swift build -c release $(LINK_PLIST)
 
 test:
 	swift test

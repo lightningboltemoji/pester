@@ -110,6 +110,7 @@ jobs:
         run: |
           set -euo pipefail
           codesign --verify --strict --verbose=2 dist/pester
+          [ "$(dist/pester --version)" = "pester $PESTER_VERSION" ] || { echo "::error::wrong version: $(dist/pester --version)"; exit 1; }
           requirement="$(codesign -d -r- dist/pester 2>&1)"
           echo "$requirement"
           if [ -n "$MACOS_CERTIFICATE" ] && [[ "$requirement" != *'certificate leaf'* ]]; then

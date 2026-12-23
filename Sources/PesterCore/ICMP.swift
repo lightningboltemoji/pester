@@ -55,7 +55,9 @@ public struct SocketError: Error, CustomStringConvertible {
     public var call: String
     public var code: Int32
 
-    public var description: String { "\(call): \(String(cString: strerror(code)))" }
+    /// "No route to host".
+    public var reason: String { String(cString: strerror(code)) }
+    public var description: String { "\(call): \(reason)" }
 }
 
 /// Pings one IPv4 address from an unprivileged ICMP socket, which macOS allows without root.
